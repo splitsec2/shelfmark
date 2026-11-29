@@ -1,0 +1,25 @@
+# Throwaway measurement for calibrain/shelfmark#1776. Never merged anywhere.
+name: browser sandbox memory
+on:
+  push:
+    branches: [test/sandbox-memory]
+permissions:
+  contents: read
+jobs:
+  memory:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    name: memory on ${{ matrix.runner }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: "3.14"
+      - name: Sync dependencies
+        run: make install-python-dev
+      - name: Measure with the sandbox off and on
+        run: bash .github/scripts/sandbox-memory.sh
