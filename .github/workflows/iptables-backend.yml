@@ -41,6 +41,6 @@ jobs:
       - name: Netfilter modules loaded on the host after the run
         if: always()
         run: lsmod | grep -E '^(ip_tables|ip6_tables|iptable_filter|iptable_nat|nf_tables|nft_)' || echo "(none loaded)"
-      - name: Dump shelfmark logs on failure
-        if: failure()
+      - name: Dump shelfmark logs
+        if: always()
         run: cat tests/e2e/platform/.state/shelfmark.tor.log || true
