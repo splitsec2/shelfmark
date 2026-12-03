@@ -27,9 +27,8 @@ jobs:
           (zcat /proc/config.gz 2>/dev/null || cat "/boot/config-$(uname -r)" 2>/dev/null) \
             | grep -E 'NETFILTER_XTABLES_LEGACY|IP_NF_IPTABLES_LEGACY|CONFIG_IP_NF_IPTABLES=|CONFIG_NF_TABLES=|CONFIG_NFT_COMPAT' \
             || echo "(kernel config not readable)"
-          echo "--- host iptables backends"
-          sudo iptables-legacy -t filter -L -n 2>&1 | head -3
-          sudo iptables-nft -t filter -L -n 2>&1 | head -3
+          echo "--- netfilter modules loaded on the host before the run (read-only)"
+          lsmod | grep -E '^(ip_tables|ip6_tables|iptable_filter|iptable_nat|nf_tables|nft_)' || echo "(none loaded)"
       - name: Install uv and Python
         uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
@@ -39,6 +38,9 @@ jobs:
         run: make install-python-dev
       - name: Run e2e platform (tor)
         run: tests/e2e/platform/run-e2e.sh env/tor.env
+      - name: Netfilter modules loaded on the host after the run
+        if: always()
+        run: lsmod | grep -E '^(ip_tables|ip6_tables|iptable_filter|iptable_nat|nf_tables|nft_)' || echo "(none loaded)"
       - name: Dump shelfmark logs on failure
         if: failure()
         run: cat tests/e2e/platform/.state/shelfmark.tor.log || true
