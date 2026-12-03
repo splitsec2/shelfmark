@@ -1,0 +1,44 @@
+name: iptables backend (throwaway)
+
+# Throwaway check for calibrain/shelfmark#1800: run only the Tor e2e profile on
+# the runner image the nightly uses, and print what the runner kernel provides.
+# Not for upstream.
+
+on:
+  push:
+    branches:
+      - test/iptables-control
+      - test/iptables-fix
+  workflow_dispatch:
+
+jobs:
+  tor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Runner kernel and netfilter backends
+        run: |
+          set +e
+          uname -r
+          . /etc/os-release && echo "$PRETTY_NAME"
+          echo "--- netfilter config"
+          (zcat /proc/config.gz 2>/dev/null || cat "/boot/config-$(uname -r)" 2>/dev/null) \
+            | grep -E 'NETFILTER_XTABLES_LEGACY|IP_NF_IPTABLES_LEGACY|CONFIG_IP_NF_IPTABLES=|CONFIG_NF_TABLES=|CONFIG_NFT_COMPAT' \
+            || echo "(kernel config not readable)"
+          echo "--- host iptables backends"
+          sudo iptables-legacy -t filter -L -n 2>&1 | head -3
+          sudo iptables-nft -t filter -L -n 2>&1 | head -3
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: "3.14"
+          enable-cache: true
+      - name: Sync dependencies
+        run: make install-python-dev
+      - name: Run e2e platform (tor)
+        run: tests/e2e/platform/run-e2e.sh env/tor.env
+      - name: Dump shelfmark logs on failure
+        if: failure()
+        run: cat tests/e2e/platform/.state/shelfmark.tor.log || true
